@@ -14,9 +14,15 @@ body {
   align-items: center;
 }
 
+#root {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
 .app {
   width: 100%;
-  max-width: 440px;
+  max-width: 560px;
   padding: 16px;
   text-align: center;
 }
@@ -102,27 +108,27 @@ button.secondary {
 }
 
 .dot.secret {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   background: #0f172a;
   border: 3px solid #22c55e;
 }
 
 .dot.opponent-secret {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   background: #ef4444;
   border: 3px solid #fff;
 }
 
 .dot.guess {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 700;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
