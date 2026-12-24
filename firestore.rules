@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function roomData(roomId) {
+      return get(/databases/$(database)/documents/rooms/$(roomId)).data;
+    }
+
+    function isPlayer(roomId) {
+      let room = roomData(roomId);
+      return isSignedIn() && (request.auth.uid == room.hostId || request.auth.uid == room.guestId);
+    }
+
+    match /rooms/{roomId} {
+      // כל משתמש מחובר יכול ליצור חדר חדש עם עצמו כמארח
+      allow create: if isSignedIn()
+                    && request.resource.data.hostId == request.auth.uid
+                    && request.resource.data.status == 'waiting';
+
+      // קריאה: המארח, האורח, או מי שמנסה להצטרף לחדר פתוח
+      allow read: if isSignedIn() && (
+                    resource.data.hostId == request.auth.uid
+                    || resource.data.guestId == request.auth.uid
+                    || resource.data.status == 'waiting'
+                  );
+
+      // עדכון: הצטרפות של אורח או עדכון מצב המשחק ע"י אחד השחקנים
+      allow update: if isSignedIn() && (
+                    (resource.data.status == 'waiting'
+                      && resource.data.guestId == null
+                      && request.resource.data.guestId == request.auth.uid)
+                    || request.auth.uid == resource.data.hostId
+                    || request.auth.uid == resource.data.guestId
+                  );
+
+      // הנקודה הסודית של כל שחקן
+      match /secrets/{userId} {
+        // אפשר לקרוא את הנקודה שלך תמיד, ואת של היריב רק כשהסיבוב הסתיים
+        allow read: if isPlayer(roomId) && (
+                      request.auth.uid == userId
+                      || roomData(roomId).status == 'finished'
+                    );
+
+        // כל שחקן כותב ומעדכן רק את הנקודה שלו בזמן שלב ההצבה
+        allow create, update: if isPlayer(roomId)
+                              && request.auth.uid == userId
+                              && roomData(roomId).status in ['placing', 'waiting'];
+      }
+
+      // היסטוריית ניחושים
+      match /guesses/{guessId} {
+        allow read: if isPlayer(roomId);
+        allow create: if isPlayer(roomId)
+                      && request.resource.data.by == request.auth.uid
+                      && roomData(roomId).status == 'playing'
+                      && roomData(roomId).turn == request.auth.uid;
+        allow update: if isPlayer(roomId);
+      }
+    }
+  }
+}
