@@ -50,6 +50,13 @@ function normalizeCode(raw) {
 const CONFETTI_COLORS = ["#f43f5e", "#22c55e", "#3b82f6", "#eab308", "#a855f7", "#06b6d4"];
 const EMOTES = ["😄", "🔥", "😱", "🎯", "👏", "🤔"];
 
+// רמות קושי של המחשב: כמה נקודות הוא דוגם וכמה "רעש" יש בחישוב שלו
+const COMP_LEVELS = [
+  { id: "easy", label: "קל 😊", samples: 60, noise: 30 },
+  { id: "normal", label: "רגיל 🙂", samples: 600, noise: 10 },
+  { id: "hard", label: "קשה 😈", samples: 4000, noise: 2 },
+];
+
 let audioCtx = null;
 function beep() {
   try {
@@ -105,6 +112,7 @@ export default function App() {
   const [solo, setSolo] = useState(null);
   // solo: { phase, mySecret, compSecret, myGuesses, compGuesses, turn, winner, starter }
   const [soloWins, setSoloWins] = useState({ me: 0, comp: 0 });
+  const [compLevel, setCompLevel] = useState("normal");
 
   useEffect(() => {
     ensureSignedIn()
@@ -484,6 +492,7 @@ export default function App() {
       turn: starter,
       starter,
       winner: null,
+      compLevel,
     });
   }
 
@@ -513,11 +522,12 @@ export default function App() {
   useEffect(() => {
     if (!solo || solo.phase !== "playing" || solo.turn !== "comp" || !solo.mySecret) return;
     const t = setTimeout(() => {
+      const lvl = COMP_LEVELS.find((l) => l.id === solo.compLevel) || COMP_LEVELS[1];
       let best = null;
       let bestErr = Infinity;
-      for (let i = 0; i < 4000; i++) {
+      for (let i = 0; i < lvl.samples; i++) {
         const cand = { x: Math.random(), y: Math.random() };
-        let err = Math.random() * 2; // רעש קטן כדי שלא יהיה מושלם מדי
+        let err = Math.random() * lvl.noise; // רעש לפי רמת הקושי
         for (const g of solo.compGuesses) {
           const predicted = evaluateGuess(cand, { x: g.x, y: g.y }, difficulty).score;
           err += Math.abs(predicted - g.score);
@@ -611,7 +621,9 @@ export default function App() {
       <div className="app">
         {solo.phase === "finished" && solo.winner === "me" && renderConfetti()}
         <div className="top-bar">
-          <div className="room-badge">🤖 נגד המחשב</div>
+          <div className="room-badge">
+            🤖 נגד המחשב · {(COMP_LEVELS.find((l) => l.id === solo.compLevel) || COMP_LEVELS[1]).label}
+          </div>
           <div className="score-badge">
             אתה: {soloWins.me} | מחשב: {soloWins.comp}
           </div>
@@ -721,6 +733,21 @@ export default function App() {
             הצטרף לחדר
           </button>
 
+          <div className="difficulty-group">
+            <span className="difficulty-label">רמת המחשב:</span>
+            <div className="difficulty-buttons">
+              {COMP_LEVELS.map((lvl) => (
+                <button
+                  key={lvl.id}
+                  type="button"
+                  className={compLevel === lvl.id ? "diff-btn active" : "diff-btn"}
+                  onClick={() => setCompLevel(lvl.id)}
+                >
+                  {lvl.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <button type="button" className="solo-btn" onClick={() => startSolo("me")}>
             🤖 שחק נגד המחשב
           </button>
