@@ -59,6 +59,8 @@ service cloud.firestore {
                       && roomData(roomId).status == 'playing'
                       && roomData(roomId).turn == request.auth.uid;
         allow update: if isPlayer(roomId);
+        // מחיקת ניחושים בסיבוב חוזר (handleRematch)
+        allow delete: if isPlayer(roomId);
       }
     }
   }
